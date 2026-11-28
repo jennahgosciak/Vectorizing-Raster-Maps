@@ -56,30 +56,34 @@ def style(ax, title):
         ax.spines[side].set_visible(False)
 
 
-ncols = min(3, len(panels))
-nrows = -(-len(panels) // ncols)
-fig = plt.figure(figsize=(4 * ncols, 3.4 * nrows))
-gs = fig.add_gridspec(nrows, 2 * ncols)                         # each panel spans 2 of these columns
-axes = []
-for i in range(len(panels)):
-    row, col = divmod(i, ncols)
-    n_in_row = min(ncols, len(panels) - row * ncols)            # panels in this row
-    start = (ncols - n_in_row) + 2 * col                        # shift short rows to the center
-    axes.append(fig.add_subplot(gs[row, start:start + 2]))
+# stylistic plotting code
+def _centered_grid(n, ncols=3, w=4, h=3.4):
+    """Setup figure with axes, at most 3 columns."""
+    ncols = min(ncols, n)
+    nrows = -(-n // ncols)
+    fig = plt.figure(figsize=(w * ncols, h * nrows))
+    gs = fig.add_gridspec(nrows, 2 * ncols)
+    axes = []
+    for i in range(n):
+        row, col = divmod(i, ncols)
+        start = (ncols - min(ncols, n - row * ncols)) + 2 * col
+        axes.append(fig.add_subplot(gs[row, start:start + 2]))
+    return fig, axes, ncols
 
-for ax, k in zip(axes, panels):
+fig, axes, ncols = _centered_grid(len(panels))
+for i, (ax, k) in enumerate(zip(axes, panels)):
     ax.plot(df.epoch, df[f"train_{k}"], color=TRAIN, lw=2, label="Train")
+    # add validation curves
     if f"test_{k}" in df:
         val = df.dropna(subset=[f"test_{k}"])
         ax.plot(val.epoch, val[f"test_{k}"], color=VAL, lw=2, marker="o", ms=5, label="Validation")
     style(ax, LOSSES[k])
-for i, ax in enumerate(axes):
-    if i % ncols == 0:                                          # y label on the first panel of each row
+    if i % ncols == 0:
         ax.set_ylabel("Loss")
 axes[0].legend(frameon=False)
 fig.supxlabel("Epoch")
 fig.tight_layout()
-fig.savefig(os.path.join(a.out, "losses.pdf"), dpi=300)
+fig.savefig(os.path.join(a.out, "losses.pdf"))
 
 # validation precision / recall / F1, one panel per shape type (rows with validation only)
 # load from rescored evaluation metrics (stored in eval_outputs)
