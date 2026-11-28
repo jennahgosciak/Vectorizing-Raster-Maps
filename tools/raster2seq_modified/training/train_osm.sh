@@ -18,13 +18,13 @@ SEQ_LEN=512
 NUM_BINS=32       # matches Raster2Seq's CubiCasa checkpoint used as the starting point
 ROW_TOL=0.08      # shape order: rows 8% of the image height, top to bottom, left to right (needs the fork)
 CLS_COEFF=5
-COO_COEFF=40
+COO_COEFF=20
 CONVERTER=v3
 NUM_GPUS=1
-BATCH_SIZE=32
-EPOCHS=500
+BATCH_SIZE=8
+EPOCHS=200
 # JOB="osm_stage_queens4000_512px1024seq"
-JOB="osm_stage_queens4000_batch32"
+JOB="osm_stage_queens4000_jitter"
 
 
 # ---- Stage 1 training ----
@@ -49,12 +49,12 @@ torchrun --nproc_per_node=${NUM_GPUS} --master_port=14159 main_ddp.py \
     --seq_len ${SEQ_LEN} \
     --row_tolerance ${ROW_TOL} \
     --num_bins ${NUM_BINS} \
-    --ckpt_every_epoch=50 \
+    --ckpt_every_epoch=100 \
     --eval_every_epoch=50 \
     --label_smoothing 0.1 \
+    --start_noise_prob 0.3 \
     --epochs ${EPOCHS} \
-    --lr_drop '400' \
-    --lr 4e-4 \
+    --lr_drop '100' \
     --resume "$OUTPUT_DIR/$JOB/checkpoint.pth" \
     --cls_loss_coef ${CLS_COEFF} \
     --coords_loss_coef ${COO_COEFF} \

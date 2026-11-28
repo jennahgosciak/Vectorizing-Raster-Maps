@@ -1,15 +1,4 @@
-"""Train vs. validation losses per epoch for one training run, from the run folder's log.txt (main_ddp.py writes
-one JSON line per epoch: train_* every epoch, test_* = validation every --eval_every_epoch epochs).
-
-One panel per loss (they have different scales): the weighted total, then each part unscaled. A second figure,
-metrics.png, shows the validation precision, recall and F1 per shape type (training computes no such metrics).
-With --rescored, metrics.png uses eval_outputs/<job>/by_epoch/<epoch>.json from rescore_checkpoints.sh (the saved
-checkpoints scored with the current eval.py) instead of the scores logged during training.
-
-Usage (from the repo root):
-  python tools/raster2seq_modified/training/plot_losses.py /share/garg/jrg377/osm_tuning/osm_stage1_tuning_coords40
-  (writes eval_outputs/<job>/losses.png and metrics.png, with the model's other evaluation results;
-  --out to choose another folder)
+"""Plot train and validation losses and metrics by number of epochs
 """
 import argparse
 import glob
@@ -31,13 +20,14 @@ LOSSES = {  # log key (after train_ / test_) -> panel title
     "loss_ce_room_unscaled": "Labels",
     "loss_ce_geom_unscaled": "Polygon vs. line",
 }
-METRICS = {  # log key (after test_, before _prec / _rec) -> panel title
+METRICS = { 
+    "all": "All shapes",
     "room": "Polygons",
-    "corner": "Polygon corners",
-    "room_sem": "Polygons (+ label)",
     "line": "Lines",
-    "line_corner": "Line corners",
-    "line_sem": "Lines (+ label)",
+    # "corner": "Polygon corners",
+    # "room_sem": "Polygons (+ label)",
+    # "line_corner": "Line corners",
+    # "line_sem": "Lines (+ label)",
 }
 
 ap = argparse.ArgumentParser()
@@ -60,28 +50,41 @@ os.makedirs(a.out, exist_ok=True)
 
 def style(ax, title):
     ax.set_title(title, fontsize=10, loc="left")
-    ax.set_xlabel("Epoch")
     ax.grid(color="#e6e6e6", lw=0.8)
     ax.set_axisbelow(True)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
 
 
-fig, axes = plt.subplots(1, len(panels), figsize=(4 * len(panels), 3.4), squeeze=False)
-for ax, k in zip(axes[0], panels):
+ncols = min(3, len(panels))
+nrows = -(-len(panels) // ncols)
+fig = plt.figure(figsize=(4 * ncols, 3.4 * nrows))
+gs = fig.add_gridspec(nrows, 2 * ncols)                         # each panel spans 2 of these columns
+axes = []
+for i in range(len(panels)):
+    row, col = divmod(i, ncols)
+    n_in_row = min(ncols, len(panels) - row * ncols)            # panels in this row
+    start = (ncols - n_in_row) + 2 * col                        # shift short rows to the center
+    axes.append(fig.add_subplot(gs[row, start:start + 2]))
+
+for ax, k in zip(axes, panels):
     ax.plot(df.epoch, df[f"train_{k}"], color=TRAIN, lw=2, label="Train")
     if f"test_{k}" in df:
         val = df.dropna(subset=[f"test_{k}"])
         ax.plot(val.epoch, val[f"test_{k}"], color=VAL, lw=2, marker="o", ms=5, label="Validation")
     style(ax, LOSSES[k])
-axes[0][0].set_ylabel("Loss")
-axes[0][0].legend(frameon=False)
-# fig.suptitle(job, x=0.01, ha="left", fontsize=11)
+for i, ax in enumerate(axes):
+    if i % ncols == 0:                                          # y label on the first panel of each row
+        ax.set_ylabel("Loss")
+axes[0].legend(frameon=False)
+fig.supxlabel("Epoch")
 fig.tight_layout()
-fig.savefig(os.path.join(a.out, "losses.png"), dpi=150)
+fig.savefig(os.path.join(a.out, "losses.pdf"), dpi=300)
 
 # validation precision / recall / F1, one panel per shape type (rows with validation only)
-if a.rescored:  # <epoch>.json: eval.py's results, keys without the test_ prefix
+# load from rescored evaluation metrics (stored in eval_outputs)
+if a.rescored:
+    print(a.job)
     files = glob.glob(os.path.join("eval_outputs", a.job, "by_epoch", "*.json"))
     assert files, f"no eval_outputs/{job}/by_epoch/*.json: run rescore_checkpoints.sh first"
     val = pd.DataFrame([{"epoch": int(os.path.basename(f)[:-5]),
@@ -98,6 +101,7 @@ for ax, k in zip(axes[0], panels):
     style(ax, METRICS[k])
 axes[0][0].set_ylabel("Validation metrics")
 axes[0][0].legend(frameon=False)
+fig.supxlabel("Epoch")
 fig.tight_layout()
-fig.savefig(os.path.join(a.out, "metrics.png"), dpi=150)
-print("wrote", os.path.join(a.out, "losses.png"), "and metrics.png")
+fig.savefig(os.path.join(a.out, "metrics.pdf"), dpi=300)
+print("wrote", os.path.join(a.out, "losses.pdf"), "and metrics.pdf")
