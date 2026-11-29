@@ -13,31 +13,35 @@ REPO=$(cd "$(dirname "$0")/../../.." && pwd)
 R2S=${R2S:-$REPO/../Raster2Seq}
 DATA=${DATA:-/share/garg/jrg377/coco_osm_fixed}
 OUTPUT_DIR=${OUTPUT_DIR:-/share/garg/jrg377/osm_stage2_checkpoints}
+JOB=osm_stage2_queens_4000pretrain_tuned_v3
 
-FROM_JOB=osm_stage2_queens_4000pretrain_smallv2   # the earlier run
-FROM_CKPT=checkpoint0099.pth                       # saved at the end of epoch 100, before its drop
-JOB=${FROM_JOB}_nodrop
+# final stage 1 weights: update!
+STAGE1=/share/garg/jrg377/osm_stage1_checkpoints/osm_stage_queens4000_pretrain_tuned/checkpoint.pth   
+# OLD=$OUTPUT_DIR/osm_stage2_queens_4000pretrain_tuned_v2
+# NEW=$OUTPUT_DIR/$JOB
+# mkdir -p "$NEW"
+# python - "$OLD/checkpoint0899.pth" "$NEW/checkpoint.pth" <<'EOF'
+# import collections, sys, torch
+# c = torch.load(sys.argv[1], map_location="cpu")
+# print("epoch", c["epoch"] + 1, "| drop before:", dict(c["lr_scheduler"]["milestones"]))
+# c["lr_scheduler"]["milestones"] = collections.Counter({900: 1})   # drop at 900
+# torch.save(c, sys.argv[2])
+# EOF
+
+EPOCHS=1000
 
 IMAGE_SIZE=256
 SEQ_LEN=512
 NUM_BINS=32
 ROW_TOL=0.08
 CLS_COEFF=5
-COO_COEFF=20
-SEM_COEFF=1
+COO_COEFF=40
+SEM_COEFF=2
 CONVERTER=v3
 NUM_GPUS=1
-BATCH_SIZE=12     # same as the earlier run (the optimizer state comes from it)
-EPOCHS=400        # total: continues at epoch 100, so 300 more
+BATCH_SIZE=8
 # vocabulary size + 1 (Raster2Seq reserves the last class), read from create_coco_osm.py
 SEM_CLASSES=$(cd "$REPO" && python -c "from data_preprocess.create_coco_osm import CATEGORIES; print(len(CATEGORIES) + 1)")
-
-# start the new run from the old checkpoint, only the first time: after a preemption, checkpoint.pth holds
-# this run's latest epoch and must not be replaced
-mkdir -p "$OUTPUT_DIR/$JOB"
-if [[ ! -f "$OUTPUT_DIR/$JOB/checkpoint.pth" ]]; then
-    cp "$OUTPUT_DIR/$FROM_JOB/$FROM_CKPT" "$OUTPUT_DIR/$JOB/checkpoint.pth"
-fi
 
 cd "$R2S"
 torchrun --nproc_per_node=${NUM_GPUS} --master_port=14159 main_ddp.py \
@@ -53,11 +57,11 @@ torchrun --nproc_per_node=${NUM_GPUS} --master_port=14159 main_ddp.py \
     --seq_len ${SEQ_LEN} \
     --row_tolerance ${ROW_TOL} \
     --num_bins ${NUM_BINS} \
-    --ckpt_every_epoch=10 \
+    --ckpt_every_epoch=50 \
     --eval_every_epoch=50 \
     --label_smoothing 0.1 \
     --epochs ${EPOCHS} \
-    --lr_drop '' \
+    --lr_drop '900' \
     --cls_loss_coef ${CLS_COEFF} \
     --coords_loss_coef ${COO_COEFF} \
     --room_cls_loss_coef ${SEM_COEFF} \
@@ -72,4 +76,6 @@ torchrun --nproc_per_node=${NUM_GPUS} --master_port=14159 main_ddp.py \
     --add_geom_head \
     --geom_mask \
     --sem_attn \
-    --disable_wd_as_line
+    --disable_wd_as_line \
+    --start_from_checkpoint "${STAGE1}"
+
