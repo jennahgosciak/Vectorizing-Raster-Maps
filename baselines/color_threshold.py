@@ -1,10 +1,10 @@
-"""Colour-threshold baseline: vectorize map crops by their known OSM Carto colours, no learning.
+"""color-threshold baseline: vectorize map crops by their known OSM Carto colors, no learning.
 
-The crops are drawn with a fixed palette (utils/render_carto.py), so many labels can be found by colour:
-  0. Labels: map text (dark glyphs and their white halo) is painted over with the nearest colour
+The crops are drawn with a fixed palette (utils/render_carto.py), so many labels can be found by color:
+  0. Labels: map text (dark glyphs and their white halo) is painted over with the nearest color
      around it, so letters don't become railway shapes and halos don't become streets.
-  1. Pixels -> mask: each pixel goes to its closest palette colour (background land included),
-     if that colour is within --tol.
+  1. Pixels -> mask: each pixel goes to its closest palette color (background land included),
+     if that color is within --tol.
   2. Polygons: cv2.findContours traces each region's outline, cv2.approxPolyDP keeps the corners.
      Blue areas smaller than --pool_max px^2 become "pool", larger ones "water". Landuse areas
      (residential, school, ...) are rejoined across the roads drawn over them, as in OSM.
@@ -39,7 +39,7 @@ from skimage.morphology import skeletonize
 REPO = Path(__file__).resolve().parents[1]
 
 
-# label -> fill colours used by utils/render_carto.py
+# label -> fill colors used by utils/render_carto.py
 POLY_COLORS = {
     # #c8facc is landcover grass with subclass park, which create_coco_osm.py labels "grass";
     # the "park" label (park layer) is only drawn as a faint green outline, so it is not predicted
@@ -73,7 +73,7 @@ LAND_COLOR = "#f2efe9"  # background; competes for pixels but is never predicted
 
 
 def rgb(h, gray=False):
-    """A hex colour as [r, g, b]; with gray, as its grey level in all 3 channels, converted like the
+    """A hex color as [r, g, b]; with gray, as its grey level in all 3 channels, converted like the
     grayscale crops (data_preprocess/convert_grayscale.py: PIL convert("L"))."""
     c = [int(h[i : i + 2], 16) for i in (1, 3, 5)]
     if gray:
@@ -115,7 +115,7 @@ def disk(r):
 
 
 def remove_text(arr, halo=3, gray=False):
-    """Paint over map labels: dark glyphs plus their white halo take the colour of the nearest pixel
+    """Paint over map labels: dark glyphs plus their white halo take the color of the nearest pixel
     outside them, so labels don't turn into railway (grey letters) or street (white halo) shapes.
     """
     core = arr.max(-1) < 0x50  # black / #222222 glyphs
@@ -124,25 +124,25 @@ def remove_text(arr, halo=3, gray=False):
     region = cv2.dilate(core.astype(np.uint8), disk(halo)).astype(bool)
     if (
         not region.any() or region.all()
-    ):  # all text: no pixel outside it to take a colour from
+    ):  # all text: no pixel outside it to take a color from
         return arr
     _, (iy, ix) = ndimage.distance_transform_edt(region, return_indices=True)
     return arr[iy, ix]
 
 
 def nearest_color(arr, tol, gray=False):
-    """Index into PALETTE of each pixel's closest colour (max per-channel difference), -1 if none within tol.
-    Taking the closest colour stops near-white land (e.g. #f7f5f1) from counting as school (#ffffe5).
-    With gray, palette colours are compared as grey levels; colours with the same grey go to the first one.
+    """Index into PALETTE of each pixel's closest color (max per-channel difference), -1 if none within tol.
+    Taking the closest color stops near-white land (e.g. #f7f5f1) from counting as school (#ffffe5).
+    With gray, palette colors are compared as grey levels; colors with the same grey go to the first one.
     """
-    # one palette colour at a time: comparing all at once needs an H x W x colours x 3 array
+    # one palette color at a time: comparing all at once needs an H x W x colors x 3 array
     # (~170 MB for a 1100 px crop, ~4x that for --scale 2 crops), which can run out of memory
     a = arr.astype(np.int16)
     best = np.full(arr.shape[:2], np.iinfo(np.int16).max, np.int16)
     idx = np.full(arr.shape[:2], -1, np.intp)
     for i, h in enumerate(PALETTE):
         d = np.abs(a - np.array(rgb(h, gray), np.int16)).max(-1)
-        closer = d < best  # strict: ties keep the earlier colour, as argmin did
+        closer = d < best  # strict: ties keep the earlier color, as argmin did
         best[closer] = d[closer]
         idx[closer] = i
     idx[best > tol] = -1
@@ -285,7 +285,7 @@ def remove_specks(m, min_px=200):
 
 
 def predict(arr, tol=12, pool_max=3000.0, min_area=20.0, join_px=12, gray=False):
-    """Shapes [{"label", "points"}] found by colour in an RGB image array (gray: a grayscale crop)."""
+    """Shapes [{"label", "points"}] found by color in an RGB image array (gray: a grayscale crop)."""
     idx = nearest_color(remove_text(arr, gray=gray), tol, gray)
     road = color_mask(idx, [h for hs in LINE_COLORS.values() for h in hs])
     shapes = []
@@ -350,7 +350,7 @@ def config():
         "--limit", type=int, default=0, help="only the first N images (0 = all)"
     )
     a.add_argument(
-        "--tol", type=int, default=12, help="max per-channel colour difference (0-255)"
+        "--tol", type=int, default=12, help="max per-channel color difference (0-255)"
     )
     a.add_argument(
         "--pool_max",
