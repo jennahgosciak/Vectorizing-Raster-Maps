@@ -72,8 +72,13 @@ LAND_COLOR = "#f2efe9"  # background; competes for pixels but is never predicted
 # ---------------------------------------------------------------------------------------------
 
 
-def rgb(h):
-    return [int(h[i : i + 2], 16) for i in (1, 3, 5)]
+def rgb(h, gray=False):
+    """A hex colour as [r, g, b]; with gray, as its grey level in all 3 channels, converted like the
+    grayscale crops (data_preprocess/convert_grayscale.py: PIL convert("L"))."""
+    c = [int(h[i : i + 2], 16) for i in (1, 3, 5)]
+    if gray:
+        c = [Image.new("RGB", (1, 1), tuple(c)).convert("L").getpixel((0, 0))] * 3
+    return c
 
 
 PALETTE = sorted(
@@ -109,13 +114,13 @@ def disk(r):
     return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
 
 
-def remove_text(arr, halo=3):
+def remove_text(arr, halo=3, gray=False):
     """Paint over map labels: dark glyphs plus their white halo take the colour of the nearest pixel
     outside them, so labels don't turn into railway (grey letters) or street (white halo) shapes.
     """
     core = arr.max(-1) < 0x50  # black / #222222 glyphs
     for h in TEXT_COLORS:
-        core |= np.abs(arr.astype(np.int16) - rgb(h)).max(-1) <= 12
+        core |= np.abs(arr.astype(np.int16) - rgb(h, gray)).max(-1) <= 12
     region = cv2.dilate(core.astype(np.uint8), disk(halo)).astype(bool)
     if (
         not region.any() or region.all()
@@ -125,9 +130,10 @@ def remove_text(arr, halo=3):
     return arr[iy, ix]
 
 
-def nearest_color(arr, tol):
+def nearest_color(arr, tol, gray=False):
     """Index into PALETTE of each pixel's closest colour (max per-channel difference), -1 if none within tol.
     Taking the closest colour stops near-white land (e.g. #f7f5f1) from counting as school (#ffffe5).
+    With gray, palette colours are compared as grey levels; colours with the same grey go to the first one.
     """
     # one palette colour at a time: comparing all at once needs an H x W x colours x 3 array
     # (~170 MB for a 1100 px crop, ~4x that for --scale 2 crops), which can run out of memory
@@ -135,7 +141,7 @@ def nearest_color(arr, tol):
     best = np.full(arr.shape[:2], np.iinfo(np.int16).max, np.int16)
     idx = np.full(arr.shape[:2], -1, np.intp)
     for i, h in enumerate(PALETTE):
-        d = np.abs(a - np.array(rgb(h), np.int16)).max(-1)
+        d = np.abs(a - np.array(rgb(h, gray), np.int16)).max(-1)
         closer = d < best  # strict: ties keep the earlier colour, as argmin did
         best[closer] = d[closer]
         idx[closer] = i
@@ -278,9 +284,9 @@ def remove_specks(m, min_px=200):
     return np.isin(comp, big[big != 0])
 
 
-def predict(arr, tol=12, pool_max=3000.0, min_area=20.0, join_px=12):
-    """Shapes [{"label", "points"}] found by colour in an RGB image array."""
-    idx = nearest_color(remove_text(arr), tol)
+def predict(arr, tol=12, pool_max=3000.0, min_area=20.0, join_px=12, gray=False):
+    """Shapes [{"label", "points"}] found by colour in an RGB image array (gray: a grayscale crop)."""
+    idx = nearest_color(remove_text(arr, gray=gray), tol, gray)
     road = color_mask(idx, [h for hs in LINE_COLORS.values() for h in hs])
     shapes = []
     for label, hexes in POLY_COLORS.items():
@@ -358,6 +364,11 @@ def config():
         default=20.0,
         help="drop predicted polygons below this (px^2)",
     )
+    a.add_argument(
+        "--gray",
+        action="store_true",
+        help="grayscale crops: match the palette's grey levels",
+    )
     return a.parse_args()
 
 
@@ -374,7 +385,9 @@ def main(args):
         arr = np.array(
             Image.open(Path(args.data) / args.split / info["file_name"]).convert("RGB")
         )
-        preds[info["file_name"]] = predict(arr, args.tol, args.pool_max, args.min_area)
+        preds[info["file_name"]] = predict(
+            arr, args.tol, args.pool_max, args.min_area, gray=args.gray
+        )
         print(
             f"predicted [{k + 1}/{len(images)}] {info['file_name']}: {len(preds[info['file_name']])} shapes"
         )

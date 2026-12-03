@@ -14,7 +14,7 @@ OUTPUT_DIR=${OUTPUT_DIR:-/share/garg/jrg377/osm_stage2_checkpoints}
 
 
 IMAGE_SIZE=256   
-SEQ_LEN=512  
+SEQ_LEN=1024 # changed
 # IMAGE_SIZE=512   
 # SEQ_LEN=1024
 
@@ -29,7 +29,7 @@ BATCH_SIZE=8
 EPOCHS=200
 # JOB=osm_stage2_queens_4000_512px1024seq
 # JOB=osm_stage2_queens_4000_batch32
-JOB=osm_stage2_queens_4000_jitter
+JOB=osm_stage2_queens_4000_1024seq
 # vocabulary size + 1 (Raster2Seq reserves the last class), read from create_coco_osm.py
 SEM_CLASSES=$(cd "$REPO" && python -c "from data_preprocess.create_coco_osm import CATEGORIES; print(len(CATEGORIES) + 1)")
 
@@ -54,7 +54,6 @@ torchrun --nproc_per_node=${NUM_GPUS} --master_port=14159 main_ddp.py \
     --label_smoothing 0.1 \
     --epochs ${EPOCHS} \
     --lr_drop '100' \
-    --start_noise_prob 0.3 \
     --cls_loss_coef ${CLS_COEFF} \
     --coords_loss_coef ${COO_COEFF} \
     --room_cls_loss_coef ${SEM_COEFF} \
@@ -70,6 +69,4 @@ torchrun --nproc_per_node=${NUM_GPUS} --master_port=14159 main_ddp.py \
     --geom_mask \
     --sem_attn \
     --disable_wd_as_line \
-    --start_from_checkpoint "/share/garg/jrg377/osm_stage1_checkpoints/osm_stage_queens4000_jitter/checkpoint.pth"
-
-    # --start_from_checkpoint "/share/garg/jrg377/osm_stage_queens4000_pretrain/checkpoint.pth"
+    --start_from_checkpoint "/share/garg/jrg377/osm_stage1_checkpoints/osm_stage_queens4000_1024seq/checkpoint.pth"

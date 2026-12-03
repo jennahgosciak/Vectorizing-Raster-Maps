@@ -7,7 +7,7 @@ REPO=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$REPO"
 SPLIT=test
 P=${P:-4}                                                # evaluations at a time
-PLOT=yes
+PLOT=yno
 SEMANTIC_CLASSES=$(cd "$REPO" && python -c "from data_preprocess.create_coco_osm import CATEGORIES; print(len(CATEGORIES) + 1)")
 FOLDER=/share/garg/jrg377/osm_stage2_checkpoints
 
@@ -20,6 +20,7 @@ CHECKPOINTS=(
     # "osm_stage2_queens_4000pretrain_tuned    200   yes      coco_osm_fixed      256     yes"
     # "osm_stage2_queens_4000pretrain_tuned    300   yes      coco_osm_fixed      256     yes"
     # "osm_stage2_queens_4000pretrain_tuned    last  yes      coco_osm_fixed      256     yes"
+    # "osm_stage2_queens_4000pretrain_tuned    last  yes      coco_osm_gray      256     yes"
     # "osm_stage2_queens_4000pretrain_tuned_v2 last  yes      coco_osm_fixed      256     yes"
     # "osm_stage2_queens_4000pretrain_tuned_v3 last  yes      coco_osm_fixed      256     yes"
     # "osm_stage2_queens_4000_gray             last  yes      coco_osm_gray       256     yes"
@@ -29,7 +30,9 @@ CHECKPOINTS=(
     # "osm_stage2_queens_4000pretrain_tuned_v3 last  yes      coco_osm_fixed      256     no"
     # "osm_stage2_queens_4000_batch32          last  yes      coco_osm_fixed      256     yes"
     # "osm_stage2_queens_4000pretrain_tunedgray  last  yes      coco_osm_gray       256     yes"
-    "osm_stage2_queens_4000pretrain_original   last  yes      coco_osm_fixed      256     no"
+    # "osm_stage2_queens_4000pretrain_original   last  yes      coco_osm_fixed      256     no"
+    "osm_stage2_queens_4000pretrain_originalredo last  yes      coco_osm_fixed      256     no"
+    "osm_stage2_queens_4000_1024seq               last  yes      coco_osm_fixed      256     yes"
 )
 
 # initialize basic stage 2 model
