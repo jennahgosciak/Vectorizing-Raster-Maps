@@ -71,10 +71,11 @@ LAND_COLOR = "#f2efe9"  # background; competes for pixels but is never predicted
 # Prediction
 # ---------------------------------------------------------------------------------------------
 
+
 def rgb(h, gray=False):
     """A hex colour as [r, g, b]; with gray, as its grey level in all 3 channels, converted like the
     grayscale crops (data_preprocess/convert_grayscale.py: PIL convert("L"))."""
-    c = [int(h[i:i + 2], 16) for i in (1, 3, 5)]
+    c = [int(h[i : i + 2], 16) for i in (1, 3, 5)]
     if gray:
         c = [Image.new("RGB", (1, 1), tuple(c)).convert("L").getpixel((0, 0))] * 3
     return c
@@ -132,7 +133,8 @@ def remove_text(arr, halo=3, gray=False):
 def nearest_color(arr, tol, gray=False):
     """Index into PALETTE of each pixel's closest colour (max per-channel difference), -1 if none within tol.
     Taking the closest colour stops near-white land (e.g. #f7f5f1) from counting as school (#ffffe5).
-    With gray, palette colours are compared as grey levels; colours with the same grey go to the first one."""
+    With gray, palette colours are compared as grey levels; colours with the same grey go to the first one.
+    """
     # one palette colour at a time: comparing all at once needs an H x W x colours x 3 array
     # (~170 MB for a 1100 px crop, ~4x that for --scale 2 crops), which can run out of memory
     a = arr.astype(np.int16)
@@ -339,12 +341,34 @@ def config():
         help="COCO dataset root (built by data_preprocess/create_coco_osm.py)",
     )
     a.add_argument("--split", default="test")
-    a.add_argument("--out", default=None, help="output folder (default results/color_threshold/<split>)")
-    a.add_argument("--limit", type=int, default=0, help="only the first N images (0 = all)")
-    a.add_argument("--tol", type=int, default=12, help="max per-channel colour difference (0-255)")
-    a.add_argument("--pool_max", type=float, default=3000.0, help="blue areas below this (px^2) are pools")
-    a.add_argument("--min_area", type=float, default=20.0, help="drop predicted polygons below this (px^2)")
-    a.add_argument("--gray", action="store_true", help="grayscale crops: match the palette's grey levels")
+    a.add_argument(
+        "--out",
+        default=None,
+        help="output folder (default results/color_threshold/<split>)",
+    )
+    a.add_argument(
+        "--limit", type=int, default=0, help="only the first N images (0 = all)"
+    )
+    a.add_argument(
+        "--tol", type=int, default=12, help="max per-channel colour difference (0-255)"
+    )
+    a.add_argument(
+        "--pool_max",
+        type=float,
+        default=3000.0,
+        help="blue areas below this (px^2) are pools",
+    )
+    a.add_argument(
+        "--min_area",
+        type=float,
+        default=20.0,
+        help="drop predicted polygons below this (px^2)",
+    )
+    a.add_argument(
+        "--gray",
+        action="store_true",
+        help="grayscale crops: match the palette's grey levels",
+    )
     return a.parse_args()
 
 
@@ -358,9 +382,15 @@ def main(args):
         images = images[: args.limit]
     preds = {}
     for k, info in enumerate(images):
-        arr = np.array(Image.open(Path(args.data) / args.split / info["file_name"]).convert("RGB"))
-        preds[info["file_name"]] = predict(arr, args.tol, args.pool_max, args.min_area, gray=args.gray)
-        print(f"predicted [{k + 1}/{len(images)}] {info['file_name']}: {len(preds[info['file_name']])} shapes")
+        arr = np.array(
+            Image.open(Path(args.data) / args.split / info["file_name"]).convert("RGB")
+        )
+        preds[info["file_name"]] = predict(
+            arr, args.tol, args.pool_max, args.min_area, gray=args.gray
+        )
+        print(
+            f"predicted [{k + 1}/{len(images)}] {info['file_name']}: {len(preds[info['file_name']])} shapes"
+        )
     json.dump(preds, open(out / "predictions.json", "w"))
     print(
         f"saved {out / 'predictions.json'}  (score it with Raster2Seq's eval_baseline.py)"

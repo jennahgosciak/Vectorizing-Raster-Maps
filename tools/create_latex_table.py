@@ -13,8 +13,15 @@ res = json.load(open(f"eval_outputs/{job}/results.txt"))
 name = job.replace("_", r"\_")  # captions need escaped underscores
 
 # get column names, map to labels
-rows = {"Corners": "all_corner", "Angles": "angles",
-"All shapes": "all", "Polygons": "room", "Lines": "line", "Polygons (+ label)": "room_sem", "Lines (+ label)": "line_sem"} 
+rows = {
+    "Corners": "all_corner",
+    "Angles": "angles",
+    "All shapes": "all",
+    "Polygons": "room",
+    "Lines": "line",
+    "Polygons (+ label)": "room_sem",
+    "Lines (+ label)": "line_sem",
+}
 
 cols = {"Precision": "prec", "Recall": "rec", "F1": "f1"}
 
