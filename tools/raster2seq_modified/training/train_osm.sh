@@ -12,7 +12,7 @@ DATA=${DATA:-/share/garg/jrg377/coco_osm_fixed}
 OUTPUT_DIR=${OUTPUT_DIR:-/share/garg/jrg377/osm_stage1_checkpoints}
 
 IMAGE_SIZE=256    
-SEQ_LEN=512     
+SEQ_LEN=1024     
 # IMAGE_SIZE=512    
 # SEQ_LEN=1024      
 NUM_BINS=32       # matches Raster2Seq's CubiCasa checkpoint used as the starting point
@@ -23,8 +23,7 @@ CONVERTER=v3
 NUM_GPUS=1
 BATCH_SIZE=8
 EPOCHS=200
-# JOB="osm_stage_queens4000_512px1024seq"
-JOB="osm_stage_queens4000_jitter"
+JOB="osm_stage_queens4000_1024seq"
 
 
 # ---- Stage 1 training ----
@@ -49,10 +48,9 @@ torchrun --nproc_per_node=${NUM_GPUS} --master_port=14159 main_ddp.py \
     --seq_len ${SEQ_LEN} \
     --row_tolerance ${ROW_TOL} \
     --num_bins ${NUM_BINS} \
-    --ckpt_every_epoch=100 \
-    --eval_every_epoch=50 \
+    --ckpt_every_epoch=200 \
+    --eval_every_epoch=200 \
     --label_smoothing 0.1 \
-    --start_noise_prob 0.3 \
     --epochs ${EPOCHS} \
     --lr_drop '100' \
     --resume "$OUTPUT_DIR/$JOB/checkpoint.pth" \
