@@ -1,5 +1,5 @@
-"""Plot train and validation losses and metrics by number of epochs
-"""
+"""Plot train and validation losses and metrics by number of epochs"""
+
 import argparse
 import glob
 import json
@@ -11,8 +11,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
-TRAIN, VAL = '#E69F00', '#56B4E9'
-PREC, REC, F1 = '#E69F00', '#56B4E9', '#009E73'
+TRAIN, VAL = "#E69F00", "#56B4E9"
+PREC, REC, F1 = "#E69F00", "#56B4E9", "#009E73"
 LOSSES = {  # log key (after train_ / test_) -> panel title
     "loss": "Total loss (weighted)",
     "loss_ce_unscaled": "Token type (corner / separator / end)",
@@ -20,7 +20,7 @@ LOSSES = {  # log key (after train_ / test_) -> panel title
     "loss_ce_room_unscaled": "Labels",
     "loss_ce_geom_unscaled": "Polygon vs. line",
 }
-METRICS = { 
+METRICS = {
     "all": "All shapes",
     "room": "Polygons",
     "line": "Lines",
@@ -34,13 +34,20 @@ ap = argparse.ArgumentParser()
 ap.add_argument("run", help="where to get log.txt files")
 ap.add_argument("--out", help="folder for where to store plot")
 ap.add_argument("--job", help="jobname")
-ap.add_argument("--rescored", action="store_true",
-                help="validation scores from eval_outputs/<job>/by_epoch/*.json")
+ap.add_argument(
+    "--rescored",
+    action="store_true",
+    help="validation scores from eval_outputs/<job>/by_epoch/*.json",
+)
 a = ap.parse_args()
 
 # load log files as dataframe
-df = pd.DataFrame([json.loads(line) for line in open(os.path.join(a.run, "log.txt")) if line.strip()])
-df = df.drop_duplicates("epoch", keep="last").sort_values("epoch")  # a resumed run can repeat epochs
+df = pd.DataFrame(
+    [json.loads(line) for line in open(os.path.join(a.run, "log.txt")) if line.strip()]
+)
+df = df.drop_duplicates("epoch", keep="last").sort_values(
+    "epoch"
+)  # a resumed run can repeat epochs
 df["epoch"] += 1  # log counts from 0
 # filter
 panels = [k for k in LOSSES if f"train_{k}" in df]
@@ -67,8 +74,9 @@ def _centered_grid(n, ncols=3, w=4, h=3.4):
     for i in range(n):
         row, col = divmod(i, ncols)
         start = (ncols - min(ncols, n - row * ncols)) + 2 * col
-        axes.append(fig.add_subplot(gs[row, start:start + 2]))
+        axes.append(fig.add_subplot(gs[row, start : start + 2]))
     return fig, axes, ncols
+
 
 fig, axes, ncols = _centered_grid(len(panels))
 for i, (ax, k) in enumerate(zip(axes, panels)):
@@ -76,7 +84,15 @@ for i, (ax, k) in enumerate(zip(axes, panels)):
     # add validation curves
     if f"test_{k}" in df:
         val = df.dropna(subset=[f"test_{k}"])
-        ax.plot(val.epoch, val[f"test_{k}"], color=VAL, lw=2, marker="o", ms=5, label="Validation")
+        ax.plot(
+            val.epoch,
+            val[f"test_{k}"],
+            color=VAL,
+            lw=2,
+            marker="o",
+            ms=5,
+            label="Validation",
+        )
     style(ax, LOSSES[k])
     if i % ncols == 0:
         ax.set_ylabel("Loss")
@@ -90,17 +106,35 @@ fig.savefig(os.path.join(a.out, "losses.pdf"))
 if a.rescored:
     print(a.job)
     files = glob.glob(os.path.join("eval_outputs", a.job, "by_epoch", "*.json"))
-    assert files, f"no eval_outputs/{job}/by_epoch/*.json: run rescore_checkpoints.sh first"
-    val = pd.DataFrame([{"epoch": int(os.path.basename(f)[:-5]),
-                         **{f"test_{k}": v for k, v in json.load(open(f)).items() if isinstance(v, float)}}
-                        for f in files]).sort_values("epoch")
+    assert (
+        files
+    ), f"no eval_outputs/{job}/by_epoch/*.json: run rescore_checkpoints.sh first"
+    val = pd.DataFrame(
+        [
+            {
+                "epoch": int(os.path.basename(f)[:-5]),
+                **{
+                    f"test_{k}": v
+                    for k, v in json.load(open(f)).items()
+                    if isinstance(v, float)
+                },
+            }
+            for f in files
+        ]
+    ).sort_values("epoch")
 else:
     val = df.dropna(subset=["test_room_prec"])
 panels = [k for k in METRICS if f"test_{k}_prec" in val]
-fig, axes = plt.subplots(1, len(panels), figsize=(3.4 * len(panels), 3.4), squeeze=False, sharey=True)
+fig, axes = plt.subplots(
+    1, len(panels), figsize=(3.4 * len(panels), 3.4), squeeze=False, sharey=True
+)
 for ax, k in zip(axes[0], panels):
     p, r = val[f"test_{k}_prec"], val[f"test_{k}_rec"]
-    for y, color, name in ((p, PREC, "Precision"), (r, REC, "Recall"), (2 * p * r / (p + r), F1, "F1")):
+    for y, color, name in (
+        (p, PREC, "Precision"),
+        (r, REC, "Recall"),
+        (2 * p * r / (p + r), F1, "F1"),
+    ):
         ax.plot(val.epoch, y, color=color, lw=2, marker="o", ms=5, label=name)
     style(ax, METRICS[k])
 axes[0][0].set_ylabel("Validation metrics")

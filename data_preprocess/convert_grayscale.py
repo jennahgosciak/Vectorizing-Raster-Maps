@@ -11,7 +11,9 @@ ap.add_argument("dst", type=Path, help="output folder")
 a = ap.parse_args()
 
 shutil.copytree(a.src / "annotations", a.dst / "annotations", dirs_exist_ok=True)
-for split in sorted(d for d in a.src.iterdir() if d.is_dir() and d.name != "annotations"):
+for split in sorted(
+    d for d in a.src.iterdir() if d.is_dir() and d.name != "annotations"
+):
     out = a.dst / split.name
     out.mkdir(parents=True, exist_ok=True)
     files = sorted(split.glob("*.png"))
