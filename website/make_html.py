@@ -24,7 +24,8 @@ for name in names:
     for title, pattern in PANELS.items():
         path = pattern.format(name)
         if (a.folder / path).exists():
-            cells += f'<figure><img src="{html.escape(path)}" loading="lazy"><figcaption>{title}</figcaption></figure>'
+            src = (a.folder / path).as_posix()   # relative to where index.html is written
+            cells += f'<figure><img src="{html.escape(src)}" loading="lazy"><figcaption>{title}</figcaption></figure>'
     rows += f'<section><h2>{html.escape(name)}</h2><div class="row">{cells}</div></section>'
 
 page = f"""<!doctype html>
