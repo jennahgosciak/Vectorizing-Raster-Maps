@@ -1,0 +1,13 @@
+diff --git a/evaluations/rplan_eval/Evaluator.py b/evaluations/rplan_eval/Evaluator.py
+index a158f68..e4ecd01 100644
+--- a/evaluations/rplan_eval/Evaluator.py
++++ b/evaluations/rplan_eval/Evaluator.py
+@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
+ import numpy as np
+ import torch
+ 
+-corner_metric_thresh = 10  # 10,20
++corner_metric_thresh = 5  # 10,20
+ angle_metric_thresh = 5
+ 
+ # colormap_255 = [[i, i, i] for i in range(40)]
