@@ -42,5 +42,5 @@ figcaption {{ font-size: 12px; color: #555; }}
 {rows}
 </body></html>
 """
-(a.folder / "index.html").write_text(page)
+Path("index.html").write_text(page)
 print(f"wrote {a.folder / 'index.html'} ({len(names)} images)")
