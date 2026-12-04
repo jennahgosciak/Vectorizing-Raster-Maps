@@ -7,7 +7,7 @@ REPO=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$REPO"
 SPLIT=test
 P=${P:-4}                                                # evaluations at a time
-PLOT=yno
+PLOT=yes
 SEMANTIC_CLASSES=$(cd "$REPO" && python -c "from data_preprocess.create_coco_osm import CATEGORIES; print(len(CATEGORIES) + 1)")
 FOLDER=/share/garg/jrg377/osm_stage2_checkpoints
 
@@ -19,7 +19,7 @@ CHECKPOINTS=(
     # "osm_stage2_queens_4000pretrain_tuned    100   yes      coco_osm_fixed      256     yes"
     # "osm_stage2_queens_4000pretrain_tuned    200   yes      coco_osm_fixed      256     yes"
     # "osm_stage2_queens_4000pretrain_tuned    300   yes      coco_osm_fixed      256     yes"
-    # "osm_stage2_queens_4000pretrain_tuned    last  yes      coco_osm_fixed      256     yes"
+    "osm_stage2_queens_4000pretrain_tuned    last  yes      coco_osm_fixed      256     yes"
     # "osm_stage2_queens_4000pretrain_tuned    last  yes      coco_osm_gray      256     yes"
     # "osm_stage2_queens_4000pretrain_tuned_v2 last  yes      coco_osm_fixed      256     yes"
     # "osm_stage2_queens_4000pretrain_tuned_v3 last  yes      coco_osm_fixed      256     yes"
@@ -31,8 +31,10 @@ CHECKPOINTS=(
     # "osm_stage2_queens_4000_batch32          last  yes      coco_osm_fixed      256     yes"
     # "osm_stage2_queens_4000pretrain_tunedgray  last  yes      coco_osm_gray       256     yes"
     # "osm_stage2_queens_4000pretrain_original   last  yes      coco_osm_fixed      256     no"
-    "osm_stage2_queens_4000pretrain_originalredo last  yes      coco_osm_fixed      256     no"
-    "osm_stage2_queens_4000_1024seq               last  yes      coco_osm_fixed      256     yes"
+    # "osm_stage2_queens_4000pretrain_originalredo last  yes      coco_osm_fixed      256     no"
+    # "osm_stage2_queens_4000_1024seq               last  yes      coco_osm_fixed      512     yes"
+    # "osm_stage2_queens_4000_jitter              last    yes     coco_osm_fixed  256 yes"
+    # "osm_stage2_queens_4000pretrain_tunedoriginal   last  yes      coco_osm_fixed      256     no"
 )
 
 # initialize basic stage 2 model
@@ -44,7 +46,7 @@ MODEL=(--dataset_name=osm --semantic_classes=$SEMANTIC_CLASSES --per_token_sem_l
 evaluate() {  # one list entry: "job epoch sem_attn" -> eval_outputs/<job>/<split>/epoch_<epoch>/
     local job epoch attn data size ckpt out mask
     read -r job epoch attn data size mask <<< "$1"
-    local res=(--image_size 256 --seq_len 512); [[ $size == 512 ]] && res=(--image_size 512 --seq_len 1024)
+    local res=(--image_size 256 --seq_len 512); [[ $size == 512 ]] && res=(--image_size 256 --seq_len 1024)
     local suffix=""
     [[ $data == *gray* ]] && suffix+=_gray
     [[ $mask == no ]] && suffix+=_nomask

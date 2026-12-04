@@ -58,8 +58,7 @@ for col, stat in (("Precision", "prec"), ("Recall", "rec"), ("F1", "f1")):
 per_label.index = per_label.index.str.replace("_", " ")
 
 per_label.index = per_label.index.str.replace("_", " ")
-print(per_label.sort_values('F1', ascending=False).loc[['building', 'woods', 'cemetery', 'pool', 
-'water', 'path', 'sports field', 'street']].T.to_latex(float_format="%.2f", caption=f"Results per label ({name})", label=f"tab:per_label_{job}"))
+print(per_label.sort_index().to_latex(float_format="%.2f", caption=f"Results per label ({name})", label=f"tab:per_label_{job}"))
 
 # print(per_label.sort_values('F1', ascending=False).iloc[16:].T.to_latex(float_format="%.2f", caption=f"Results per label ({name})", label=f"tab:per_label_{job}"))
 
