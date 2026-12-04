@@ -1,11 +1,9 @@
 """Simple scrollable HTML page of predict.py outputs: one row per image with the input, the predicted room map and
 the predicted floorplan side by side (plus the semantic attention plot, if sem_attn/<name>_sem_attn.png exists).
 
-Writes index.html into the folder itself with relative links, so nothing is copied; open it in a browser or zip the
-folder to share.
-
+Writes index.html into the folder itself with relative links
 Usage:
-  python tools/make_gallery.py eval_outputs/<job>/test/epoch_last/predict/<job>
+  python tools/make_gallery.py path
 """
 import argparse
 import html
@@ -15,7 +13,7 @@ PANELS = {"input": "{}.png", "predicted room map": "{}_pred_room_map.png", "pred
           "semantic attention": "sem_attn/{}_sem_attn.png"}
 
 ap = argparse.ArgumentParser()
-ap.add_argument("folder", type=Path, help="predict.py output folder")
+ap.add_argument("folder", type=Path, help="output folder")
 a = ap.parse_args()
 
 # input images are the .png files without a _pred_ / _sem_attn suffix
