@@ -16,7 +16,7 @@ import os
 from pathlib import Path
 
 PANELS = {"input": "{}.png", "predicted map": "{}_pred_room_map.png", "predicted map (semantic)": "{}_pred_floorplan.png",
-          "semantic attention": "sem_attn/{}_sem_attn.png"}
+          "input vs. semantic attention": "sem_attn/{}_sem_attn.png"}
 
 ap = argparse.ArgumentParser()
 ap.add_argument("folder", type=Path, help="predict.py output folder")
