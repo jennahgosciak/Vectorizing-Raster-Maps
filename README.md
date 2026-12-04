@@ -3,7 +3,7 @@
 Jennah Gosciak (jrg377), Minsung Kim (mk2797), Sunishka Sil (ss4469)
 
 **You can scroll through examples of predictions from the best model on the test set
-[here](https://jennahgosciak.github.io/Vectorizing-Raster-Maps/website/predictions.html).**
+[here](https://jennahgosciak.github.io/Vectorizing-Raster-Maps/predictions.html).**
 
 **Proposed architecture changes:** A high level overview of our decoder architecture (contrasted with the original Raster2Seq architecture) is shown here. These changes have been made directly to the forked repository shown above.
 
