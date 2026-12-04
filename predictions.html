@@ -7,7 +7,7 @@ body { display: flex; flex-direction: column; }
 h1 { font-size: 20px; margin: 0; padding: 14px 16px 2px; background: white; }
 .hint { margin: 0; padding: 0 16px 10px; font-size: 13px; color: #555; background: white; border-bottom: 1px solid #ddd; }
 main { flex: 1; min-height: 0; display: flex; }
-#frames { flex: 1; overflow-y: auto; scroll-snap-type: y mandatory; scroll-behavior: smooth; scrollbar-width: none; }
+#frames { flex: 1; position: relative; overflow-y: auto; scroll-snap-type: y proximity; scroll-behavior: smooth; scrollbar-width: none; }
 #frames::-webkit-scrollbar { display: none; }  /* the slider on the right replaces the scrollbar */
 /* vertical slider, first image at top; plain grey track and handle (no coloured fill) */
 #slider { writing-mode: vertical-lr; -webkit-appearance: none; appearance: none; background: transparent;
@@ -18,7 +18,7 @@ main { flex: 1; min-height: 0; display: flex; }
 #slider::-moz-range-track { block-size: 14px; background: #e2e2e2; border-radius: 7px; }
 #slider::-moz-range-progress { background: transparent; }
 #slider::-moz-range-thumb { width: 14px; height: 14px; border: none; border-radius: 50%; background: #777; }
-.frame { height: 100%; scroll-snap-align: start; box-sizing: border-box; padding: 16px; display: flex;
+.frame { min-height: 100%; scroll-snap-align: start; box-sizing: border-box; padding: 16px; display: flex;
          flex-direction: column; }
 .frame h2 { font-size: 15px; margin: 0 0 8px; }
 .row { display: flex; gap: 12px; }
@@ -26,6 +26,8 @@ figure { margin: 0; flex: 1; min-width: 0; }
 .row img { width: 100%; max-height: 70vh; object-fit: contain; border: 1px solid #ddd; background: white;
            cursor: zoom-in; }
 figcaption { font-size: 12px; color: #555; }
+.attn { margin-top: 14px; }  /* attention plot: own row under the three panels, its own size */
+.attn img { max-width: 100%; border: 1px solid #ddd; background: white; cursor: zoom-in; }  /* height set below */
 #lightbox { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); cursor: zoom-out;
             overflow: auto; }
 #lightbox img { margin: auto; background: white; }  /* auto margins centre it; larger than the screen -> scroll */
@@ -52,6 +54,8 @@ for (const item of items) {
   title.textContent = item.name;
   const row = document.createElement("div");
   row.className = "row";
+  const attn = document.createElement("div");
+  attn.className = "attn";
   for (const p of item.panels) {
     const fig = document.createElement("figure");
     const img = document.createElement("img");
@@ -66,16 +70,31 @@ for (const item of items) {
     const cap = document.createElement("figcaption");
     cap.textContent = p.title;
     fig.append(img, cap);
-    row.append(fig);
+    if (p.title === "semantic attention") attn.append(fig);  // wide figure: below, not squeezed into the row
+    else row.append(fig);
   }
   frame.append(title, row);
+  if (attn.children.length) {
+    frame.append(attn);
+    // same height as the panels above (width follows from its shape); redo once either image has loaded
+    const above = row.querySelector("img"), below = attn.querySelector("img");
+    const match = function () { if (above && above.clientHeight) below.style.height = above.clientHeight + "px"; };
+    above.addEventListener("load", match);
+    below.addEventListener("load", match);
+    window.addEventListener("resize", match);
+  }
   frames.append(frame);
 }
 
-function current() { return Math.round(frames.scrollTop / frames.clientHeight); }
+// frames can be taller than the screen (attention row), so positions come from the frames themselves
+function current() {  // last frame whose top has reached the top of the view
+  let i = 0;
+  while (i + 1 < items.length && frames.children[i + 1].offsetTop <= frames.scrollTop + 5) i++;
+  return i;
+}
 function go(i) {  // smooth scroll to image i
   i = Math.max(0, Math.min(items.length - 1, i));
-  frames.scrollTo({ top: i * frames.clientHeight, behavior: "smooth" });
+  frames.scrollTo({ top: frames.children[i].offsetTop, behavior: "smooth" });
 }
 
 frames.addEventListener("scroll", function () {  // scrolling moves the slider
